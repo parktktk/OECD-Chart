@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Korea Composite Leading Indicator (OECD)</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body { margin:0; font-family: Arial, sans-serif; }
+#chart-container { width: 100%; max-width: 1000px; margin: 20px auto; height: 500px; }
+canvas { width: 100% !important; height: 100% !important; }
+h2 { text-align:center; margin-top:20px; }
+.muted { text-align:center; font-size:12px; color:#666; margin-top:5px; }
+</style>
+</head>
+<body>
+<h2>📈 Korea — OECD Composite Leading Indicator</h2>
+<div id="chart-container">
+  <canvas id="chart"></canvas>
+</div>
+<div class="muted">Source: OECD SDMX API (DSD_STES@DF_CLI, Series: KOR.M.LI...AA...H)</div>
+
+<script>
+async function fetchOECDData() {
+    const url = "https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_CLI,/KOR.M.LI...AA...H?startPeriod=1995-11";
+    const res = await fetch(url);
+    const text = await res.text();
+    const parser = new DOMParser();
+    const xml = parser.parseFromString(text, "application/xml");
+    const obsList = xml.querySelectorAll('Obs');
+    const labels = [];
+    const values = [];
+    obsList.forEach(node => {
+        const t = node.getAttribute('TIME_PERIOD');
+        const v = node.getAttribute('OBS_VALUE');
+        if(t && v){
+            labels.push(t);
+            values.push(parseFloat(v));
+        }
+    });
+    return { labels, values };
+}
+
+(async () => {
+    try {
+        const { labels, values } = await fetchOECDData();
+        const ctx = document.getElementById('chart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Korea Leading Index',
+                    data: values,
+                    borderWidth: 2,
+                    tension: 0.2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: { enabled: true },
+                    legend: { display: true }
+                },
+                scales: {
+                    y: { beginAtZero: false }
+                }
+            }
+        });
+    } catch (err) {
+        document.body.innerHTML = "<h3 style='color:red;text-align:center;'>⚠ 데이터 로딩 실패</h3>";
+        console.error(err);
+    }
+})();
+</script>
+</body>
+</html>
